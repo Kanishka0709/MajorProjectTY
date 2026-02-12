@@ -35,10 +35,15 @@
             color: white;
             cursor: pointer;
             font-weight: bold;
+            transition: 0.3s;
         }
 
         button:hover {
             background-color: #1e3c72;
+        }
+
+        button.active {
+            background-color: #28a745;
         }
 
         select, input[type="file"] {
@@ -54,9 +59,20 @@
             min-height: 80px;
         }
 
+        #loading {
+            display: none;
+            font-weight: bold;
+            color: #2a5298;
+        }
+
         .blind-mode {
             background: black !important;
             color: lime !important;
+        }
+
+        img {
+            margin-top: 10px;
+            border-radius: 10px;
         }
     </style>
 </head>
@@ -68,6 +84,9 @@
 
     <h3>Upload Textbook Page</h3>
     <input type="file" id="imageInput">
+    <br>
+    <img id="preview" width="300">
+    <br>
     <button onclick="uploadImage()">Upload</button>
 
     <hr>
@@ -82,17 +101,21 @@
     <hr>
 
     <h3>Click Diagram Concept</h3>
-    <button onclick="explainConcept('Evaporation')">Evaporation</button>
-    <button onclick="explainConcept('Condensation')">Condensation</button>
-    <button onclick="explainConcept('Precipitation')">Precipitation</button>
+    <button id="btn1" onclick="explainConcept('Evaporation', this)">Evaporation</button>
+    <button id="btn2" onclick="explainConcept('Condensation', this)">Condensation</button>
+    <button id="btn3" onclick="explainConcept('Precipitation', this)">Precipitation</button>
 
     <br><br>
 
     <button onclick="simplifyExplanation()">Simplify</button>
     <button onclick="speakText()">Speak</button>
     <button onclick="toggleBlindMode()">Blind Mode</button>
+    <button onclick="summarizePage()">Summarize Page</button>
+    <button onclick="realLifeExample()">Real-Life Example</button>
+    <button onclick="generateQuiz()">Test Me</button>
 
     <h3>Explanation:</h3>
+    <div id="loading">Analyzing diagram...</div>
     <div id="output"></div>
 
 </div>
@@ -105,6 +128,8 @@ let blindMode = false;
 
 function uploadImage() {
     let file = document.getElementById("imageInput").files[0];
+    document.getElementById("preview").src = URL.createObjectURL(file);
+
     let formData = new FormData();
     formData.append("image", file);
 
@@ -115,7 +140,14 @@ function uploadImage() {
       .then(data => alert(data.message));
 }
 
-function explainConcept(label) {
+function explainConcept(label, btn) {
+
+    document.getElementById("loading").style.display = "block";
+
+    // Highlight selected button
+    document.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+
     currentLabel = label;
     let grade = document.getElementById("grade").value;
 
@@ -130,6 +162,7 @@ function explainConcept(label) {
     })
     .then(res => res.json())
     .then(data => {
+        document.getElementById("loading").style.display = "none";
         currentExplanation = data.explanation;
         document.getElementById("output").innerText = currentExplanation;
 
@@ -155,10 +188,6 @@ function simplifyExplanation() {
     .then(data => {
         currentExplanation = data.explanation;
         document.getElementById("output").innerText = currentExplanation;
-
-        if(blindMode){
-            speakText();
-        }
     });
 }
 
@@ -179,17 +208,50 @@ function speakText() {
 
 function toggleBlindMode() {
     blindMode = !blindMode;
-
     let container = document.getElementById("mainContainer");
 
     if(blindMode){
         container.classList.add("blind-mode");
-        alert("Blind Mode Activated. Voice will auto-play.");
         speakText();
     } else {
         container.classList.remove("blind-mode");
-        alert("Blind Mode Deactivated.");
     }
+}
+
+function summarizePage(){
+    document.getElementById("output").innerHTML = `
+    <h3>Key Points 📌</h3>
+    <ul>
+        <li>Water evaporates due to heat from the Sun.</li>
+        <li>Water vapor cools and forms clouds.</li>
+        <li>Water falls as precipitation.</li>
+        <li>This cycle repeats continuously.</li>
+    </ul>
+    `;
+}
+
+function realLifeExample(){
+    document.getElementById("output").innerHTML = `
+    <h3>Real-Life Examples 💡</h3>
+    Drying clothes under sunlight is evaporation.<br><br>
+    Water droplets on a cold bottle are condensation.<br><br>
+    Rainfall is precipitation.
+    `;
+}
+
+function generateQuiz(){
+    document.getElementById("output").innerHTML = `
+    <h3>Quiz Time 📝</h3>
+    <p><b>1. What is Evaporation?</b></p>
+    A) Water freezing<br>
+    B) Water turning into vapor<br>
+    C) Rain falling<br>
+    D) Cloud formation<br><br>
+
+    <p><b>2. True or False:</b> Condensation forms clouds.</p><br>
+
+    <p><b>3. Short Answer:</b> Give one example of evaporation in daily life.</p>
+    `;
 }
 
 </script>

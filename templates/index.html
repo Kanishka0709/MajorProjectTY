@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Multimodal Textbook Assistant</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #1e3c72, #2a5298);
+            color: white;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: white;
+            color: black;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0px 10px 30px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2a5298;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            background-color: #2a5298;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #1e3c72;
+        }
+
+        select, input[type="file"] {
+            padding: 8px;
+            margin: 10px 0;
+        }
+
+        #output {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f1f1f1;
+            border-radius: 10px;
+            min-height: 80px;
+        }
+
+        .blind-mode {
+            background: black !important;
+            color: lime !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="mainContainer">
+
+    <h1>📘 Multimodal Accessible Textbook Assistant</h1>
+
+    <h3>Upload Textbook Page</h3>
+    <input type="file" id="imageInput">
+    <button onclick="uploadImage()">Upload</button>
+
+    <hr>
+
+    <h3>Select Grade Level</h3>
+    <select id="grade">
+        <option value="3">Class 3</option>
+        <option value="6">Class 6</option>
+        <option value="9">Class 9</option>
+    </select>
+
+    <hr>
+
+    <h3>Click Diagram Concept</h3>
+    <button onclick="explainConcept('Evaporation')">Evaporation</button>
+    <button onclick="explainConcept('Condensation')">Condensation</button>
+    <button onclick="explainConcept('Precipitation')">Precipitation</button>
+
+    <br><br>
+
+    <button onclick="simplifyExplanation()">Simplify</button>
+    <button onclick="speakText()">Speak</button>
+    <button onclick="toggleBlindMode()">Blind Mode</button>
+
+    <h3>Explanation:</h3>
+    <div id="output"></div>
+
+</div>
+
+<script>
+
+let currentExplanation = "";
+let currentLabel = "";
+let blindMode = false;
+
+function uploadImage() {
+    let file = document.getElementById("imageInput").files[0];
+    let formData = new FormData();
+    formData.append("image", file);
+
+    fetch("/upload", {
+        method: "POST",
+        body: formData
+    }).then(res => res.json())
+      .then(data => alert(data.message));
+}
+
+function explainConcept(label) {
+    currentLabel = label;
+    let grade = document.getElementById("grade").value;
+
+    fetch("/explain", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            label: label,
+            grade: grade,
+            simplify: false
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        currentExplanation = data.explanation;
+        document.getElementById("output").innerText = currentExplanation;
+
+        if(blindMode){
+            speakText();
+        }
+    });
+}
+
+function simplifyExplanation() {
+    let grade = document.getElementById("grade").value;
+
+    fetch("/explain", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            label: currentLabel,
+            grade: grade,
+            simplify: true
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        currentExplanation = data.explanation;
+        document.getElementById("output").innerText = currentExplanation;
+
+        if(blindMode){
+            speakText();
+        }
+    });
+}
+
+function speakText() {
+    fetch("/speak", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            text: currentExplanation
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        let audio = new Audio(data.audio);
+        audio.play();
+    });
+}
+
+function toggleBlindMode() {
+    blindMode = !blindMode;
+
+    let container = document.getElementById("mainContainer");
+
+    if(blindMode){
+        container.classList.add("blind-mode");
+        alert("Blind Mode Activated. Voice will auto-play.");
+        speakText();
+    } else {
+        container.classList.remove("blind-mode");
+        alert("Blind Mode Deactivated.");
+    }
+}
+
+</script>
+
+</body>
+</html>
